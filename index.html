@@ -947,6 +947,34 @@ body.program-cond .program-toggle button.active{ background:rgba(255,138,91,0.18
 .kv .l{font-family:'DM Mono',monospace;font-size:8px;color:var(--muted);letter-spacing:0.12em;text-transform:uppercase;margin-top:3px}
 .kv .v.good{color:var(--success)}
 .kv .v.warn{color:var(--warning)}
+
+/* ============================================
+   V5 — MUSCLE CREDIT (direct + indirect)
+============================================ */
+.muscle-row .mr-bar{display:flex;gap:1px}
+.muscle-row .mr-fill{flex-shrink:0;border-radius:4px 0 0 4px}
+.muscle-row .mr-fill:last-child{border-radius:4px}
+.muscle-row .mr-fill:first-child:last-child{border-radius:4px}
+.muscle-row .mr-fill.ind{opacity:0.38;border-radius:0 4px 4px 0;
+  background-image:repeating-linear-gradient(135deg,rgba(255,255,255,0.22) 0 2px,transparent 2px 5px)}
+.muscle-row .mr-val{width:52px;display:flex;flex-direction:column;align-items:flex-end;line-height:1.1}
+.muscle-row .mr-val small{font-size:8px;color:var(--muted);letter-spacing:0.02em;margin-top:1px}
+.muscle-row .mr-freq{width:26px;text-align:right;font-size:9px;color:var(--text-dim);flex-shrink:0;letter-spacing:0.04em}
+.mr-legend{font-family:'DM Mono',monospace;font-size:8.5px;color:var(--muted);letter-spacing:0.04em;line-height:1.5;margin-top:8px;padding-top:8px;border-top:1px solid rgba(37,42,56,0.6)}
+.mr-head{display:flex;gap:10px;font-family:'DM Mono',monospace;font-size:8px;color:var(--muted);letter-spacing:0.12em;text-transform:uppercase;padding:0 0 6px}
+.mr-head .h1{width:92px}.mr-head .h2{flex:1}.mr-head .h3{width:52px;text-align:right}.mr-head .h4{width:26px;text-align:right}
+.chip.q{border-color:var(--accent-dim);color:var(--text-dim);background:rgba(255,255,255,0.03)}
+.chip.half{background:var(--accent-bg);border-color:var(--accent);color:var(--accent)}
+.chip.dis{opacity:0.35;pointer-events:none}
+.sec-line{font-family:'DM Mono',monospace;font-size:10px;color:var(--text-dim);letter-spacing:0.04em;margin-top:4px}
+.sec-line strong{color:var(--text);font-weight:600}
+.legend-line{font-family:'DM Mono',monospace;font-size:9px;color:var(--muted);letter-spacing:0.04em;line-height:1.7;margin:4px 0 14px;padding:10px 12px;background:var(--surface);border:1px solid var(--border);border-radius:8px}
+.legend-line b{color:var(--text-dim);font-weight:600}
+/* stacked bars in the Muscle chart */
+.bar-chart .bar .b.ind{opacity:0.38;border-radius:3px 3px 0 0;background-image:repeating-linear-gradient(135deg,rgba(255,255,255,0.22) 0 2px,transparent 2px 5px)}
+.bar-chart .bar .b.ind + .b{border-radius:0}
+.bar-chart .bar .f{font-family:'DM Mono',monospace;font-size:7.5px;color:var(--text-dim);margin-top:2px}
+.lib-row .lr-meta{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 </style>
 </head>
 <body class="program-ppla">
@@ -1028,7 +1056,7 @@ body.program-cond .program-toggle button.active{ background:rgba(255,138,91,0.18
    - Flex (freestyle) sessions built on the go
    - LAST / BEST for every exercise, across programs, tagged by location
 ============================================ */
-const APP_VERSION = '4.0';
+const APP_VERSION = '5.0';
 const STORAGE_KEY = 'strength_tracker_v3';
 const LEGACY_KEYS = ['strength_tracker_v2', 'ppla_tracker_v1'];
 
@@ -1160,9 +1188,9 @@ const BUILTIN_RAW = [
   ['b_stance_db_rdl','B-Stance DB RDL','legs','Hamstrings','DB','weight','2×8-10/leg',[]],
   ['bb_rdl','BB Romanian Deadlift','legs','Hamstrings','BB','weight','3×6-8',['RDL','Romanian Deadlift','BB RDL']],
   ['bb_b_stance_rdl','BB B-Stance RDL','legs','Hamstrings','BB','weight','2×8-10/leg',[]],
-  ['bb_deadlift','BB Deadlift (conventional)','legs','Full Body','BB','weight','3×5-6',['Deadlift','Conventional Deadlift']],
+  ['bb_deadlift','BB Deadlift (conventional)','legs','Glutes','BB','weight','3×5-6',['Deadlift','Conventional Deadlift']],
   ['sumo_deadlift','Sumo Deadlift','legs','Glutes','BB','weight','3×5-6',[]],
-  ['trap_bar_deadlift','Trap Bar Deadlift','legs','Full Body','Trap Bar','weight','3×5-8',[]],
+  ['trap_bar_deadlift','Trap Bar Deadlift','legs','Quads','Trap Bar','weight','3×5-8',[]],
   ['good_morning','Good Morning','legs','Hamstrings','BB','weight','3×8-10',[]],
   ['seated_ham_curl','Seated Hamstring Curl','legs','Hamstrings','Machine','weight','3×10-12',['Seated Leg Curl','Ham Curl']],
   ['lying_leg_curl','Lying Leg Curl','legs','Hamstrings','Machine','weight','3×10-12',[]],
@@ -1261,12 +1289,100 @@ const BUILTIN_RAW = [
   ['box_jump','Box Jump','other','Full Body','Bodyweight','bw','4×5',[]],
   ['burpee','Burpee','other','Full Body','Bodyweight','bw','4×10-15',[]],
   ['kb_clean_press','KB Clean & Press','other','Full Body','KB','weight','3×6-8/side',[]],
-  ['kb_snatch','KB Snatch','other','Full Body','KB','weight','3×8-10/side',[]],
   ['turkish_get_up','Turkish Get-Up','other','Full Body','KB','weight','3×2-3/side',['TGU']]
 ];
 
+/* ============================================
+   SECONDARY MUSCLES — indirect credit per exercise
+   [muscle, factor]: ½ = strong synergist (counts as half a set), ¼ = minor/stabiliser.
+   Primary muscle always counts 1.0 unless it is "Full Body" / "Conditioning",
+   which credit nothing directly — only the list below.
+============================================ */
+const SECONDARY = {
+  // Push
+  incline_db_press:[['Front Delts',.5],['Triceps',.5]], flat_db_press:[['Triceps',.5],['Front Delts',.5]], decline_db_press:[['Triceps',.5]],
+  flat_bb_bench:[['Triceps',.5],['Front Delts',.5]], flat_bb_bench_pause:[['Triceps',.5],['Front Delts',.5]], incline_bb_bench:[['Front Delts',.5],['Triceps',.5]],
+  close_grip_bb_bench:[['Chest',.5],['Front Delts',.25]], machine_chest_press:[['Triceps',.5],['Front Delts',.5]], smith_incline_press:[['Front Delts',.5],['Triceps',.5]],
+  incline_cable_press:[['Front Delts',.5],['Triceps',.5]], pec_deck:[['Front Delts',.25]], cable_fly_low_mid:[['Front Delts',.25]], cable_fly_high_low:[['Front Delts',.25]],
+  push_up:[['Triceps',.5],['Front Delts',.5],['Abs',.25]], push_up_weighted:[['Triceps',.5],['Front Delts',.5],['Abs',.25]],
+  dip_weighted:[['Triceps',.5],['Front Delts',.25]], dip_machine:[['Chest',.5]],
+  oh_db_machine_press:[['Triceps',.5],['Side Delts',.5]], machine_shoulder_press:[['Triceps',.5],['Side Delts',.5]],
+  standing_bb_ohp:[['Triceps',.5],['Side Delts',.5],['Traps',.25],['Abs',.25]], seated_bb_ohp:[['Triceps',.5],['Side Delts',.5]],
+  arnold_press:[['Side Delts',.5],['Triceps',.5]], landmine_press_two_hand:[['Chest',.5],['Triceps',.5]], single_arm_landmine_press:[['Chest',.5],['Triceps',.5],['Obliques',.25]],
+  cable_lateral_raise:[['Traps',.25]], db_lateral_raise:[['Traps',.25]], machine_lateral_raise:[['Traps',.25]],
+  plate_front_raise:[['Side Delts',.25]], db_front_raise:[['Side Delts',.25]],
+  upright_row_bb:[['Traps',.5],['Biceps',.25],['Rear Delts',.25]], upright_row_cable:[['Traps',.5],['Biceps',.25],['Rear Delts',.25]], upright_row_db:[['Traps',.5],['Biceps',.25],['Rear Delts',.25]],
+  oh_cable_tricep_ext:[], oh_db_tricep_ext:[], cable_pressdown:[], single_arm_pressdown:[], reverse_grip_pressdown:[], bb_skullcrusher:[], db_skullcrusher:[], tricep_kickback:[],
+  kb_halo:[['Triceps',.25],['Abs',.25]],
+  // Pull
+  pullup_lat_pulldown:[['Biceps',.5],['Upper Back',.5],['Forearms',.25]], pullup_weighted:[['Biceps',.5],['Upper Back',.5],['Forearms',.25]],
+  chin_up:[['Biceps',.5],['Upper Back',.5],['Forearms',.25]], neutral_grip_pullup:[['Biceps',.5],['Upper Back',.5],['Forearms',.25]],
+  lat_pulldown_wide:[['Biceps',.5],['Upper Back',.5]], lat_pulldown_neutral:[['Biceps',.5],['Upper Back',.5]],
+  straight_arm_pulldown:[['Triceps',.25],['Chest',.25]], db_pullover:[['Chest',.25],['Triceps',.25]],
+  cable_row_underhand:[['Lats',.5],['Biceps',.5],['Rear Delts',.25]], seated_cable_row_neutral:[['Lats',.5],['Biceps',.5],['Rear Delts',.25]],
+  single_arm_cable_row:[['Upper Back',.5],['Biceps',.5]], chest_supported_db_row:[['Lats',.5],['Rear Delts',.5],['Biceps',.5]],
+  single_arm_db_row:[['Upper Back',.5],['Biceps',.5],['Rear Delts',.25]], kroc_row:[['Upper Back',.5],['Biceps',.5],['Forearms',.5]],
+  machine_row:[['Lats',.5],['Biceps',.5],['Rear Delts',.25]], machine_high_row:[['Upper Back',.5],['Biceps',.5]],
+  t_bar_row:[['Lats',.5],['Biceps',.5],['Rear Delts',.5]], chest_supported_t_bar:[['Lats',.5],['Biceps',.5],['Rear Delts',.5]], seal_row:[['Lats',.5],['Biceps',.5],['Rear Delts',.5]],
+  inverted_row:[['Biceps',.5],['Rear Delts',.5]],
+  pendlay_row:[['Lats',.5],['Biceps',.5],['Rear Delts',.25],['Lower Back',.25],['Hamstrings',.25]], bent_over_bb_row:[['Lats',.5],['Biceps',.5],['Rear Delts',.25],['Lower Back',.25],['Hamstrings',.25]],
+  bb_yates_row:[['Upper Back',.5],['Biceps',.5],['Lower Back',.25]], meadows_row:[['Upper Back',.5],['Biceps',.5],['Rear Delts',.25]], landmine_row:[['Lats',.5],['Biceps',.5]],
+  rack_pull:[['Traps',.5],['Lower Back',.5],['Forearms',.5],['Glutes',.25],['Hamstrings',.25]],
+  hang_clean:[['Traps',.5],['Glutes',.5],['Hamstrings',.5],['Quads',.25],['Upper Back',.25]],
+  snatch_grip_high_pull:[['Upper Back',.5],['Rear Delts',.5],['Side Delts',.25],['Glutes',.25],['Hamstrings',.25]],
+  face_pull:[['Upper Back',.5],['Rotator Cuff',.5],['Traps',.25]], band_pull_apart:[['Upper Back',.5],['Rotator Cuff',.25]],
+  rear_delt_fly:[['Upper Back',.5]], db_rear_delt_fly:[['Upper Back',.5]], cable_rear_delt_row:[['Upper Back',.5]], cable_external_rotation:[['Rear Delts',.25]],
+  db_shrug:[['Forearms',.25]], bb_shrug:[['Forearms',.25]], cable_shrug:[], trap_bar_shrug:[['Forearms',.25]],
+  ghd_reverse_hyper_band_face_pull:[['Glutes',.5],['Hamstrings',.5],['Rear Delts',.5]],
+  // Legs
+  hack_squat_db_squat:[['Glutes',.5],['Adductors',.25]], bb_back_squat:[['Glutes',.5],['Adductors',.5],['Lower Back',.25]], bb_front_squat:[['Glutes',.5],['Upper Back',.25],['Abs',.25]],
+  safety_bar_squat:[['Glutes',.5],['Upper Back',.25]], box_squat:[['Glutes',.5],['Hamstrings',.25]], smith_squat:[['Glutes',.5]], goblet_squat:[['Glutes',.5],['Abs',.25]],
+  leg_press:[['Glutes',.5],['Adductors',.25]], pendulum_squat:[['Glutes',.25]], sissy_squat:[], leg_extension:[],
+  bulgarian_split_squat_db:[['Glutes',.5],['Adductors',.25]], bb_bulgarian_split_squat:[['Glutes',.5],['Adductors',.25]],
+  walking_lunge:[['Quads',.5],['Hamstrings',.25]], reverse_lunge:[['Quads',.5],['Hamstrings',.25]], step_up:[['Quads',.5]],
+  cossack_squat:[['Quads',.5],['Glutes',.5]], pistol_squat:[['Glutes',.5]],
+  rdl_db:[['Glutes',.5],['Lower Back',.5],['Forearms',.25]], b_stance_db_rdl:[['Glutes',.5],['Lower Back',.25]], bb_rdl:[['Glutes',.5],['Lower Back',.5],['Forearms',.25],['Upper Back',.25]],
+  bb_b_stance_rdl:[['Glutes',.5],['Lower Back',.25]],
+  bb_deadlift:[['Hamstrings',.5],['Lower Back',.5],['Upper Back',.5],['Quads',.25],['Traps',.25],['Forearms',.25]],
+  sumo_deadlift:[['Quads',.5],['Adductors',.5],['Hamstrings',.25],['Lower Back',.25]],
+  trap_bar_deadlift:[['Glutes',.5],['Hamstrings',.25],['Traps',.25],['Lower Back',.25],['Forearms',.25]],
+  good_morning:[['Glutes',.5],['Lower Back',.5]], seated_ham_curl:[['Calves',.25]], lying_leg_curl:[['Calves',.25]], nordic_curl:[['Glutes',.25]],
+  ghr:[['Glutes',.5],['Calves',.25],['Lower Back',.25]], razor_curl:[['Glutes',.5]],
+  ghd_hip_extension:[['Hamstrings',.5],['Lower Back',.5]], single_leg_hip_ext:[['Hamstrings',.5],['Lower Back',.25]],
+  back_extension_45:[['Glutes',.5],['Hamstrings',.5]], reverse_hyper:[['Hamstrings',.5],['Lower Back',.5]],
+  hip_thrust_bb:[['Hamstrings',.25],['Quads',.25]], hip_thrust_machine:[['Hamstrings',.25]], glute_bridge:[['Hamstrings',.25]],
+  adductor_machine:[], abductor_machine:[],
+  standing_calf_raise:[], standing_calf_toes_in:[], seated_calf_raise:[], bb_calf_raise_rack:[], standing_calf_single_leg_db:[], leg_press_calf_raise:[], donkey_calf_raise:[],
+  kb_swing:[['Hamstrings',.5],['Lower Back',.25],['Forearms',.25],['Lats',.25]], kb_one_arm_swing:[['Hamstrings',.5],['Lower Back',.25],['Forearms',.25],['Obliques',.25]],
+  kb_snatch:[['Glutes',.5],['Hamstrings',.5],['Front Delts',.25],['Traps',.25],['Forearms',.25],['Lower Back',.25]],
+  kb_clean:[['Glutes',.5],['Hamstrings',.25],['Lats',.25],['Biceps',.25],['Forearms',.25]],
+  kb_long_cycle:[['Glutes',.5],['Front Delts',.5],['Quads',.25],['Triceps',.25],['Lower Back',.25],['Forearms',.25]],
+  kb_jerk:[['Quads',.5],['Triceps',.5]], kb_press:[['Triceps',.5],['Side Delts',.25],['Abs',.25]],
+  kb_front_squat:[['Glutes',.5],['Abs',.25]], kb_goblet_squat:[['Glutes',.5],['Abs',.25]], kb_deadlift:[['Glutes',.5],['Quads',.25]],
+  kb_row:[['Upper Back',.5],['Biceps',.5]], kb_windmill:[['Hamstrings',.25],['Front Delts',.25]], kb_farmer_carry:[['Traps',.5],['Abs',.25]],
+  // Arms
+  bayesian_cable_curl:[['Forearms',.25]], hammer_curl:[['Forearms',.5]], hammer_curl_fixed_bb:[['Forearms',.5]], rope_hammer_curl:[['Forearms',.5]],
+  bb_curl_strict:[['Forearms',.25]], ez_bar_curl:[['Forearms',.25]], preacher_curl:[], incline_db_curl:[], spider_curl:[], concentration_curl:[], cable_curl:[['Forearms',.25]], machine_curl:[],
+  zottman_curl:[['Biceps',.5]], reverse_grip_bb_curl:[['Biceps',.5]],
+  wrist_curl:[], reverse_wrist_curl:[], radial_deviation:[], wrist_roller:[], plate_pinch:[], dead_hang:[['Lats',.25]],
+  farmer_carry:[['Traps',.5],['Abs',.25]], suitcase_carry:[['Forearms',.5],['Traps',.25]],
+  neck_curl_front:[], neck_extension:[], neck_side:[], neck_bar_4way:[],
+  // Core
+  cable_crunch:[], machine_crunch:[], crunch:[], decline_situp:[['Quads',.25]], situp_twist:[['Abs',.5]], ghd_situp:[['Quads',.25]],
+  hanging_leg_raise:[['Forearms',.25],['Lats',.25]], toes_to_bar:[['Forearms',.25],['Lats',.25]], ab_wheel_rollout:[['Lats',.25],['Triceps',.25]], dragon_flag:[['Lats',.25]],
+  plank:[['Obliques',.25]], weighted_plank:[['Obliques',.25]], side_plank:[['Abs',.25]], hollow_hold:[], l_sit:[['Triceps',.25],['Quads',.25]], dead_bug:[],
+  pallof_press:[['Abs',.5]], cable_woodchop:[['Abs',.5]], russian_twist:[['Abs',.5]], landmine_russian_twist:[['Abs',.5],['Front Delts',.25]], landmine_anti_rotation:[['Abs',.5]], db_side_bend:[],
+  // Conditioning / full body
+  heavy_bag_round:[], sled_push:[['Quads',.5],['Glutes',.5],['Calves',.25]], assault_bike:[], rower:[['Upper Back',.25],['Quads',.25]], battle_ropes:[['Front Delts',.25]], jump_rope:[['Calves',.25]],
+  box_jump:[['Quads',.5],['Glutes',.5],['Calves',.25]], burpee:[['Chest',.25],['Quads',.25],['Abs',.25]],
+  kb_clean_press:[['Front Delts',.5],['Triceps',.5],['Glutes',.5],['Hamstrings',.25]], turkish_get_up:[['Front Delts',.5],['Abs',.5],['Obliques',.25],['Glutes',.25],['Triceps',.25]]
+};
+/* Primaries that credit nothing directly */
+const NO_DIRECT_MUSCLES = new Set(['Full Body','Conditioning']);
+
 const BUILTIN_EXERCISES = BUILTIN_RAW.map(r => ({
-  id:r[0], name:r[1], cat:r[2], muscle:r[3], equip:r[4], type:r[5]||'weight', scheme:r[6]||'', aliases:r[7]||[], builtin:true
+  id:r[0], name:r[1], cat:r[2], muscle:r[3], equip:r[4], type:r[5]||'weight', scheme:r[6]||'', aliases:r[7]||[],
+  secondary:(SECONDARY[r[0]]||[]).map(x=>[x[0], x[1]]), builtin:true
 }));
 
 /* ============================================
@@ -1535,8 +1651,11 @@ let state = {
     flexCap: 22,
     restDefault: 120,
     hrMax: 180,
-    aftBand: '37-41'
+    aftBand: '37-41',
+    muscleWindow: 7,        // days for the dashboard muscle chart (7 / 8 / 14)
+    muscleView: 'effective' // 'effective' (direct + indirect) or 'direct'
   },
+  muscleSel: null,
   vo2log: [],           // manual Apple Watch VO2max readings [{date, value}]
   chartSeg: 'volume',
   active: null,
@@ -1620,6 +1739,7 @@ function createUserExercise(fields){
     type: fields.type || 'weight',
     scheme: fields.scheme || '',
     aliases: (fields.aliases||[]).map(a=>String(a).trim()).filter(Boolean),
+    secondary: cleanSecondary(fields.secondary, fields.muscle),
     notes: fields.notes || '',
     seedBest: fields.seedBest || null,
     archived: !!fields.archived,
@@ -1645,6 +1765,7 @@ function upsertExercise(id, fields){
     type: fields.type ?? base.type ?? 'weight',
     scheme: fields.scheme ?? base.scheme ?? '',
     aliases: fields.aliases ?? (existing ? existing.aliases : []),
+    secondary: cleanSecondary(fields.secondary ?? base.secondary, fields.muscle ?? base.muscle),
     notes: fields.notes ?? base.notes ?? '',
     seedBest: fields.seedBest !== undefined ? fields.seedBest : (base.seedBest||null),
     user: existing ? !!existing.user : !BUILTIN_EXERCISES.some(b=>b.id===id),
@@ -1743,7 +1864,7 @@ function load(){
 function save(){
   try{
     localStorage.setItem(STORAGE_KEY, JSON.stringify({
-      version: 4,
+      version: 5,
       program: state.program,
       workouts: state.workouts,
       library: state.library,
@@ -1921,20 +2042,75 @@ function exerciseUsageCount(exId){
   for(const w of state.workouts) for(const ex of (w.exercises||[])) if(matchEx(ex, exId) && ex.sets && ex.sets.length) n++;
   return n;
 }
-/* 7-day working sets by muscle, across all programs */
-function weeklySetsByMuscle(days){
-  const cutoff = Date.now() - (days||7)*24*60*60*1000;
+/* ============================================
+   MUSCLE WORK — direct + indirect credit (v5)
+   Direct = primary muscle, 1 set per set. Indirect = secondary list, ½ or ¼ set each.
+   "Full Body" / "Conditioning" primaries credit nothing directly.
+============================================ */
+function cleanSecondary(list, primary){
+  if(!Array.isArray(list)) return [];
+  const seen = new Set(); const out = [];
+  list.forEach(x => {
+    const m = Array.isArray(x) ? x[0] : (x && x.m); const f = Array.isArray(x) ? x[1] : (x && x.f);
+    if(!m || !MUSCLES.includes(m) || m === primary || seen.has(m)) return;
+    const fac = f >= 0.5 ? 0.5 : f > 0 ? 0.25 : 0;
+    if(!fac) return;
+    seen.add(m); out.push([m, fac]);
+  });
+  return out;
+}
+function exMuscleCredits(e){
+  const out = [];
+  if(!e) return out;
+  if(e.muscle && !NO_DIRECT_MUSCLES.has(e.muscle)) out.push({muscle:e.muscle, factor:1, direct:true});
+  (e.secondary||[]).forEach(([m,f]) => { if(m && f>0 && m !== e.muscle) out.push({muscle:m, factor:f, direct:false}); });
+  return out;
+}
+function fracLabel(f){ return f >= 0.5 ? '½' : '¼'; }
+function secondaryText(e, sep){
+  const s = (e && e.secondary) || [];
+  return s.length ? s.map(([m,f]) => m+' '+fracLabel(f)).join(sep||', ') : '';
+}
+/* Per-session muscle work → {muscle: {direct, indirect}} */
+function workoutMuscleWork(w){
+  const map = {};
+  for(const ex of (w.exercises||[])){
+    const n = (ex.sets||[]).filter(s => s.reps>0).length;
+    if(!n) continue;
+    const e = getEx(ex.exId || resolveExId(ex.name));
+    const credits = e ? exMuscleCredits(e) : [{muscle:'Other', factor:1, direct:true}];
+    credits.forEach(c => {
+      const m = map[c.muscle] = map[c.muscle] || {direct:0, indirect:0};
+      if(c.direct) m.direct += n; else m.indirect += n*c.factor;
+    });
+  }
+  return map;
+}
+/* Muscle work across a time window → rows with direct, indirect, effective and session frequency */
+function muscleWork(fromTs, toTs){
   const map = {};
   for(const w of state.workouts){
-    if(new Date(w.date).getTime() < cutoff) continue;
-    for(const ex of (w.exercises||[])){
-      const e = getEx(ex.exId || resolveExId(ex.name));
-      const m = e ? e.muscle : 'Other';
-      map[m] = (map[m]||0) + (ex.sets||[]).filter(s=>s.reps>0).length;
+    const t = new Date(w.date).getTime();
+    if(t < fromTs || t >= toTs) continue;
+    const mw = workoutMuscleWork(w);
+    for(const [m, v] of Object.entries(mw)){
+      const r = map[m] = map[m] || {muscle:m, direct:0, indirect:0, sd:new Set(), sa:new Set()};
+      r.direct += v.direct; r.indirect += v.indirect;
+      if(v.direct > 0) r.sd.add(w.id);
+      if(v.direct > 0 || v.indirect > 0) r.sa.add(w.id);
     }
   }
-  return Object.entries(map).sort((a,b)=>b[1]-a[1]);
+  return Object.values(map).map(r => ({
+    muscle:r.muscle, direct:r.direct, indirect:Math.round(r.indirect*100)/100,
+    effective:Math.round((r.direct+r.indirect)*100)/100, freq:r.sd.size, freqAny:r.sa.size
+  }));
 }
+function weeklySetsByMuscle(days){
+  const now = Date.now();
+  return muscleWork(now - days*86400000, now + 1).filter(r => !NO_DIRECT_MUSCLES.has(r.muscle));
+}
+function fmtSets(v){ return Number.isInteger(v) ? String(v) : String(Math.round(v*100)/100); }
+function bandClass(v){ return v < 10 ? 'low' : v <= 20 ? 'target' : 'high'; }
 
 /* ============================================
    CONDITIONING METRICS (v4)
@@ -2286,17 +2462,8 @@ function renderDashboard(){
     </div>
   `;
 
-  // 7-day sets by muscle (all programs)
-  const muscles = weeklySetsByMuscle(7);
-  if(muscles.length){
-    html += `<div class="section-header">7-Day Sets by Muscle <span class="meta">target band 10–20</span></div><div class="stat-card" style="padding:12px 16px">`;
-    muscles.slice(0,12).forEach(([m,n])=>{
-      const pct = Math.min(100, Math.round(n/20*100));
-      const cls = n < 10 ? 'low' : n <= 20 ? 'target' : 'high';
-      html += `<div class="muscle-row"><span class="mr-name">${esc(m)}</span><div class="mr-bar"><div class="mr-fill ${cls}" style="width:${pct}%"></div></div><span class="mr-val">${n}</span></div>`;
-    });
-    html += `</div>`;
-  }
+  // Sets by muscle — direct + indirect credit, with session frequency (all programs)
+  html += muscleSectionHTML();
 
   if(recent.length){
     html += `<div class="section-header">Recent <span class="meta">${esc(prog.name)}</span></div>`;
@@ -2652,7 +2819,7 @@ function renderExerciseCard(ex, exIdx){
     </div>`;
 
   const cardClass = ex.skipped ? 'exercise-card skipped' : 'exercise-card';
-  const meta = lib ? `${esc(lib.muscle)} · ${esc(lib.equip)}` : '';
+  const meta = lib ? `${esc(lib.muscle)}${secondaryText(lib) ? ' <span style="color:var(--muted)">+ '+esc(secondaryText(lib))+'</span>' : ''} · ${esc(lib.equip)}` : '';
   return `
     <div class="${cardClass}">
       <div class="ec-header">
@@ -2856,7 +3023,8 @@ function finishStrength(){
     const prevBest = getExerciseBest(ex.exId);
     const prevVL = getExerciseBestVL(ex.exId);
     const ti = topSetIndex(ex.sets, type);
-    if(ti >= 0 && betterSet(ex.sets[ti], prevBest ? (prevBest.set || {weight:prevBest.weight, reps:prevBest.reps}) : null, type) > 0){
+    // A PR needs something to beat — the first time you do an exercise is a baseline, not a record
+    if(ti >= 0 && prevBest && betterSet(ex.sets[ti], prevBest.set || {weight:prevBest.weight, reps:prevBest.reps}, type) > 0){
       ex.sets[ti].pr = true; prCount++;
     }
     const vl = ex.sets.reduce((s,x)=>s+x.vl,0);
@@ -3039,6 +3207,41 @@ function pickerChoose(exId){
     addExerciseToActive(exId);
   }
   closeSheet();
+}
+
+
+/* ============================================
+   MUSCLE WORK SECTION (dashboard)
+============================================ */
+function muscleRowHTML(r, view, scale, showFreq){
+  const direct = r.direct, indirect = r.indirect, eff = r.effective;
+  const shown = view === 'direct' ? direct : eff;
+  const cls = bandClass(shown);
+  const wD = Math.min(100, Math.round(direct/scale*100));
+  const wI = view === 'direct' ? 0 : Math.min(100 - wD, Math.round(indirect/scale*100));
+  const val = view === 'direct'
+    ? `<span class="mr-val">${fmtSets(direct)}</span>`
+    : `<span class="mr-val">${fmtSets(eff)}<small>${fmtSets(direct)}+${fmtSets(indirect)}</small></span>`;
+  const freq = showFreq ? `<span class="mr-freq" title="sessions with direct work">${r.freq}×</span>` : '';
+  return `<div class="muscle-row"><span class="mr-name">${esc(r.muscle)}</span><div class="mr-bar"><div class="mr-fill ${cls}" style="width:${wD}%"></div>${wI?`<div class="mr-fill ind ${cls}" style="width:${wI}%"></div>`:''}</div>${val}${freq}</div>`;
+}
+function muscleSectionHTML(){
+  const win = [7,8,14].includes(state.settings.muscleWindow) ? state.settings.muscleWindow : 7;
+  const view = state.settings.muscleView === 'direct' ? 'direct' : 'effective';
+  const rows = weeklySetsByMuscle(win).filter(r => r.muscle !== 'Other' || r.direct > 0);
+  if(!rows.length) return '';
+  rows.sort((a,b) => (view==='direct' ? b.direct-a.direct : b.effective-a.effective) || b.direct-a.direct || a.muscle.localeCompare(b.muscle));
+  const scale = Math.max(20, ...rows.map(r => view==='direct' ? r.direct : r.effective));
+  let html = `
+    <div class="section-header">Sets by Muscle · ${win}d <span class="meta">band 10–20 · n× = sessions</span></div>
+    <div class="chip-row" style="margin:0 0 10px;justify-content:space-between">
+      <span>${[7,8,14].map(d=>`<button class="chip ${win===d?'active':''}" type="button" data-action="muscle-win" data-win="${d}">${d}d</button>`).join(' ')}</span>
+      <span>${[['effective','Direct + indirect'],['direct','Direct only']].map(([k,l])=>`<button class="chip ${view===k?'active':''}" type="button" data-action="muscle-view" data-view="${k}">${l}</button>`).join(' ')}</span>
+    </div>
+    <div class="stat-card" style="padding:12px 14px 10px">`;
+  rows.forEach(r => { html += muscleRowHTML(r, view, scale, true); });
+  html += `<div class="mr-legend">${view==='direct' ? 'Direct sets only — primary muscle of each exercise.' : 'Solid = direct sets · faded = indirect credit from compounds (½ or ¼ set) · n× = sessions that hit the muscle directly.'}</div></div>`;
+  return html;
 }
 /* ============================================
    CONDITIONING PROGRAM (v4)
@@ -3532,6 +3735,7 @@ function renderDetailCond(w){
   const kv = (arr) => `<div class="kv-grid">${arr.filter(x=>x).map(([v,l,cls])=>`<div class="kv"><div class="v ${cls||''}">${v}</div><div class="l">${l}</div></div>`).join('')}</div>`;
   if(w.kind === 'kb'){
     body += kv([[fmtVL(m.tonnage||0),'Tonnage lb'],[m.totalReps||0,'Reps'],[m.density?Math.round(m.density):'—','lb / min']]);
+    body += sessionMuscleHTML(w);
     (c.blocks||[]).forEach(b => {
       body += `<div class="ex-block tappable" data-action="open-progression" data-ex-id="${esc(b.exId||'')}" data-return="detail"><div class="ex-block-header"><div><div class="ex-name">${esc(b.name)}${b.pr?'<span class="pr-star">★ PR</span>':''}</div><div class="ex-scheme">${esc(kbBlockKeyLabel(b).split(' · ').slice(1).join(' · '))}${b.time?' · '+esc(b.time):''}${b.restHR?' · rest ≤'+b.restHR+' bpm':''}</div></div><div class="ex-vl"><div class="num">${b.density?Math.round(b.density):'—'}</div><div class="lbl">LB / MIN</div></div><div class="ex-arrow">›</div></div>
         <div class="set-row"><span class="set-data" style="text-align:left">${b.totalReps} reps · ${fmtVL(b.tonnage||0)} lb · ${b.rpm||'—'} rpm</span></div></div>`;
@@ -3631,7 +3835,7 @@ function multiLineSVG(series, opts){
   return `<svg viewBox="0 0 ${W} ${H}" xmlns="http://www.w3.org/2000/svg">${grid}${yl}${xl}${lines}</svg>${legend}`;
 }
 function chartSegHTML(){
-  return `<div class="segmented">${[['volume','Volume'],['load','Load'],['cardio','Cardio'],['kb','KB']].map(([k,l])=>`<button type="button" class="${state.chartSeg===k?'active':''}" data-action="chart-seg" data-seg="${k}">${l}</button>`).join('')}</div>`;
+  return `<div class="segmented">${[['volume','Volume'],['muscle','Muscle'],['load','Load'],['cardio','Cardio'],['kb','KB']].map(([k,l])=>`<button type="button" class="${state.chartSeg===k?'active':''}" data-action="chart-seg" data-seg="${k}">${l}</button>`).join('')}</div>`;
 }
 
 /* ---------- LOAD (sRPE × minutes) ---------- */
@@ -3763,6 +3967,50 @@ function renderKBCharts(){
   }
   return html;
 }
+
+/* ---------- MUSCLE (weekly direct + indirect per muscle) ---------- */
+function renderMuscleChart(){
+  const nWeeks = 8;
+  const thisMon = isoWeekStart(new Date());
+  const weeks = [];
+  for(let i=nWeeks-1;i>=0;i--){
+    const start = new Date(thisMon); start.setDate(start.getDate()-7*i);
+    const end = new Date(start); end.setDate(end.getDate()+7);
+    const rows = muscleWork(start.getTime(), end.getTime());
+    const map = {}; rows.forEach(r => map[r.muscle] = r);
+    weeks.push({start, map});
+  }
+  const totals = {};
+  weeks.forEach(w => Object.values(w.map).forEach(r => { if(NO_DIRECT_MUSCLES.has(r.muscle) || r.muscle==='Other') return; totals[r.muscle] = (totals[r.muscle]||0) + r.effective; }));
+  const muscles = Object.entries(totals).sort((a,b)=>b[1]-a[1]).map(([m])=>m);
+  if(!muscles.length) return `<div class="empty-state">No sets logged in the last ${nWeeks} weeks.</div>`;
+  if(!state.muscleSel || !muscles.includes(state.muscleSel)) state.muscleSel = muscles[0];
+  const sel = state.muscleSel;
+  const series = weeks.map(w => w.map[sel] || {direct:0, indirect:0, effective:0, freq:0});
+  const max = Math.max(10, ...series.map(r => r.effective));
+  const cur = series[series.length-1], prev = series[series.length-2];
+  const avg = series.reduce((s,r)=>s+r.effective,0)/series.length;
+  let html = `
+    <div class="section-header">Weekly Sets · ${esc(sel)} <span class="meta">Mon–Sun weeks · band 10–20</span></div>
+    <div class="chip-row scroll">${muscles.map(m=>`<button class="chip ${m===sel?'active':''}" type="button" data-action="muscle-sel" data-muscle="${esc(m)}">${esc(m)}</button>`).join('')}</div>
+    <div class="kv-grid">
+      <div class="kv"><div class="v ${bandClass(cur.effective)==='target'?'good':bandClass(cur.effective)==='high'?'warn':''}">${fmtSets(cur.effective)}</div><div class="l">This wk · eff.</div></div>
+      <div class="kv"><div class="v">${fmtSets(cur.direct)}</div><div class="l">Direct · ${cur.freq}×</div></div>
+      <div class="kv"><div class="v">${fmtSets(Math.round(avg*10)/10)}</div><div class="l">${nWeeks}-wk avg</div></div>
+    </div>
+    <div class="chart-canvas-wrap"><div class="bar-chart" style="height:140px">${series.map((r,i)=>`<div class="bar ${i===series.length-1?'cur':''}"><div class="v">${r.effective?fmtSets(r.effective):''}</div>${r.indirect?`<div class="b ind" style="height:${Math.round(r.indirect/max*100)}%"></div>`:''}<div class="b" style="height:${Math.round(r.direct/max*100)}%"></div><div class="l">${weeks[i].start.toLocaleDateString('en-US',{month:'numeric',day:'numeric'})}</div><div class="f">${r.freq?r.freq+'×':''}</div></div>`).join('')}</div></div>
+    <div class="info-box">Solid = direct sets, faded = indirect credit from compounds. The number above each bar is effective sets; <strong>n×</strong> below is sessions that trained ${esc(sel)} directly that week.${prev ? ` Last week ${fmtSets(prev.effective)} → this week ${fmtSets(cur.effective)}.` : ''}</div>
+  `;
+  // Table for the dashboard window
+  const win = [7,8,14].includes(state.settings.muscleWindow) ? state.settings.muscleWindow : 7;
+  const rows = weeklySetsByMuscle(win).filter(r => r.muscle !== 'Other').sort((a,b)=>b.effective-a.effective || b.direct-a.direct);
+  html += `<div class="section-header" style="margin-top:20px">All Muscles · last ${win} days <span class="meta">eff = direct + indirect</span></div><div class="stat-card" style="padding:12px 14px 10px">
+    <div class="mr-head"><span class="h1">Muscle</span><span class="h2">Direct · indirect</span><span class="h3">Eff.</span><span class="h4">n×</span></div>`;
+  const scale = Math.max(20, ...rows.map(r=>r.effective));
+  rows.forEach(r => { html += muscleRowHTML(r, 'effective', scale, true); });
+  html += `</div>`;
+  return html;
+}
 /* ============================================
    WORKOUT DETAIL
 ============================================ */
@@ -3805,6 +4053,7 @@ function renderDetail(){
       ${sessionLoad(w)!=null ? `<div class="sb-row"><span class="lbl">Session RPE · Load</span><span class="val">${w.srpe} × ${w.durationMin} min = ${sessionLoad(w)}</span></div>` : ''}
     </div>
   `;
+  html += sessionMuscleHTML(w);
 
   (w.exercises||[]).forEach(ex => {
     const exId = ex.exId || resolveExId(ex.name);
@@ -3857,7 +4106,8 @@ function renderDetail(){
     `;
   }
   html += `
-    <button class="session-btn cancel" style="margin-top:20px;margin-bottom:20px;padding:11px;font-family:'DM Mono',monospace;font-size:11px;letter-spacing:0.1em;text-transform:uppercase;background:transparent;color:var(--danger);border:1px solid var(--danger);border-radius:6px;width:100%;cursor:pointer" data-action="delete-workout" data-id="${w.id}">Delete Workout</button>
+    ${badgeLegendHTML()}
+    <button class="session-btn cancel" style="margin-top:8px;margin-bottom:20px;padding:11px;font-family:'DM Mono',monospace;font-size:11px;letter-spacing:0.1em;text-transform:uppercase;background:transparent;color:var(--danger);border:1px solid var(--danger);border-radius:6px;width:100%;cursor:pointer" data-action="delete-workout" data-id="${w.id}">Delete Workout</button>
   `;
   document.getElementById('view-detail').innerHTML = html;
 }
@@ -3905,6 +4155,7 @@ function renderProgression(){
     <div class="workout-detail-header">
       <div class="wd-name" style="font-size:20px">${esc(e ? e.name : exId)}</div>
       <div class="wd-date">${e ? esc(e.muscle+' · '+e.equip+' · '+(TYPES[e.type]||'')) : ''}${e && e.scheme ? ' · '+esc(e.scheme) : ''} · ${totalSessions} session${totalSessions===1?'':'s'}</div>
+      ${e ? `<div class="sec-line"><strong>${esc(NO_DIRECT_MUSCLES.has(e.muscle) ? 'no direct credit' : e.muscle+' = 1 set')}</strong>${secondaryText(e) ? ' · also ' + esc(secondaryText(e, ' · ')) : ' · no indirect credit set'}</div>` : ''}
     </div>
     <div class="prog-actions">
       <button type="button" data-action="edit-exercise" data-ex-id="${esc(exId)}">✎ Edit Exercise</button>
@@ -4014,6 +4265,7 @@ function renderChart(){
   if(state.chartSeg && state.chartSeg !== 'volume'){
     let body = '';
     if(state.chartSeg === 'load') body = renderLoadChart();
+    else if(state.chartSeg === 'muscle') body = renderMuscleChart();
     else if(state.chartSeg === 'cardio') body = renderCardioCharts();
     else if(state.chartSeg === 'kb') body = renderKBCharts();
     document.getElementById('view-chart').innerHTML = chartSegHTML() + body;
@@ -4172,7 +4424,7 @@ function renderExerciseLibraryList(){
         <div class="cat-pip" style="background:${catColor(e.cat)}"></div>
         <div class="lr-main">
           <div class="lr-name">${esc(e.name)}${e.user?' <span class="loc-tag">MINE</span>':''}${e.archived?' <span class="loc-tag">ARCHIVED</span>':''}</div>
-          <div class="lr-meta">${esc(e.muscle)} · ${esc(e.equip)}${hist.length?' · '+hist.length+' sessions · '+timeAgo(hist[0].date):''}</div>
+          <div class="lr-meta">${esc(e.muscle)}${(e.secondary||[]).length?' +'+esc((e.secondary||[]).map(x=>x[0]).join(', ')):''} · ${esc(e.equip)}${hist.length?' · '+hist.length+'× · '+timeAgo(hist[0].date):''}</div>
         </div>
         <div class="lr-stats">
           ${lastTxt ? `<div class="last"><span class="k">LAST</span>${esc(lastTxt.length>20?lastTxt.slice(0,20)+'…':lastTxt)}</div>` : ''}
@@ -4188,7 +4440,7 @@ function renderExerciseLibraryList(){
 let formCtx = {id:null, afterSave:null, targetIdx:null};
 function openExerciseForm(id, prefillName, afterSave, targetIdx){
   const e = id ? getEx(id) : null;
-  formCtx = {id: id||null, afterSave: afterSave||null, targetIdx: targetIdx ?? null};
+  formCtx = {id: id||null, afterSave: afterSave||null, targetIdx: targetIdx ?? null, sec: new Map((e && e.secondary || []).map(x => [x[0], x[1]]))};
   const v = {
     name: e ? e.name : (prefillName||''),
     cat: e ? e.cat : 'push', muscle: e ? e.muscle : 'Chest', equip: e ? e.equip : 'DB',
@@ -4212,6 +4464,7 @@ function openExerciseForm(id, prefillName, afterSave, targetIdx){
         <div class="form-field full"><label>Default scheme</label><input id="f-scheme" type="text" value="${esc(v.scheme)}" placeholder="3×8-12"></div>
         <div class="form-field"><label>Seed best · weight</label><input id="f-seedw" type="number" inputmode="decimal" value="${esc(v.seedW)}" placeholder="lb"><div class="hint">optional · from before the app</div></div>
         <div class="form-field"><label>Seed best · reps</label><input id="f-seedr" type="number" inputmode="numeric" value="${esc(v.seedR)}" placeholder="reps"></div>
+        <div class="form-field full"><label>Also works · indirect credit (tap: ½ → ¼ → off)</label><div class="chip-row" id="f-sec" style="margin:0">${secondaryChipsHTML(v.muscle)}</div><div class="hint">½ = strong synergist (half a set) · ¼ = minor / stabiliser · primary muscle always counts as 1 set</div></div>
         <div class="form-field full"><label>Aliases (comma separated)</label><input id="f-aliases" type="text" value="${esc(v.aliases)}" placeholder="other names you've logged it under"><div class="hint">history logged under an alias merges into this exercise</div></div>
         <div class="form-field full"><label>Notes / cues</label><textarea id="f-notes" rows="2" placeholder="setup, grip, machine number…">${esc(v.notes)}</textarea></div>
       </div>
@@ -4237,6 +4490,7 @@ function saveExerciseForm(){
     name, cat: g('f-cat').value, muscle: g('f-muscle').value, equip: g('f-equip').value,
     type: g('f-type').value, scheme: g('f-scheme').value.trim(),
     aliases: g('f-aliases').value.split(',').map(s=>s.trim()).filter(Boolean),
+    secondary: Array.from(formCtx.sec.entries()).filter(([m,f]) => f>0 && m !== g('f-muscle').value),
     notes: g('f-notes').value.trim(),
     seedBest: (seedR > 0) ? {weight: isNaN(seedW)?0:seedW, reps: seedR, date: new Date().toISOString()} : null
   };
@@ -4309,6 +4563,26 @@ function renderProgramsReference(){
       <strong style="color:var(--text)">Zone 2:</strong> pace (or watts) at a fixed HR; decoupling under 5% = solid base.<br>
       <strong style="color:var(--text)">Time trials:</strong> 2-mile every 4–6 weeks (AFT points auto-scored). 1.5-mile and Cooper give VO2max estimates; the watch reads ~6 mL/kg/min low.<br>
       <strong style="color:var(--text)">Load:</strong> session RPE (1–10) × minutes on every session. Weekly total, monotony and strain in Chart → Load.
+    </div></div>
+    <div class="ref-program-title" style="margin-top:18px">Muscle Credit · How Sets Are Counted</div>
+    <div class="ref-day-card"><div style="font-size:12px;color:var(--text-dim);line-height:1.6">
+      • <strong style="color:var(--text)">Direct</strong> = the exercise's primary muscle: every working set counts as 1.<br>
+      • <strong style="color:var(--text)">Indirect</strong> = secondary muscles listed on the exercise: ½ set for strong synergists (triceps on a press, biceps and upper back on a pull-up), ¼ for minor movers and stabilisers.<br>
+      • <strong style="color:var(--text)">Effective</strong> = direct + indirect. This is the number to compare against the 10–20 weekly band; the 14–18 target for priority muscles is also effective sets.<br>
+      • <strong style="color:var(--text)">n×</strong> = how many sessions in the window hit the muscle directly (frequency). Twice is the floor for a priority muscle.<br>
+      • "Full Body" and "Conditioning" primaries (cleans, snatches, get-ups, sled) credit nothing directly — only their indirect list.<br>
+      • Edit any exercise in the Library to change its primary or indirect muscles; history recalculates instantly.
+    </div></div>
+    <div class="ref-program-title" style="margin-top:18px">Badges &amp; Abbreviations</div>
+    <div class="ref-day-card"><div style="font-size:12px;color:var(--text-dim);line-height:1.7">
+      <strong style="color:var(--top)">TOP</strong> — heaviest set of that exercise in the session (ties → most reps). Auto-detected.<br>
+      <strong style="color:var(--top)">PR</strong> — that set beat your previous best set for the exercise (weight first, then reps). First-ever performance is a baseline, not a PR.<br>
+      <strong style="color:var(--top)">★ VL</strong> — session volume record: more total weight × reps for that exercise than any previous session.<br>
+      <strong style="color:var(--text)">VL</strong> — volume load = weight × reps, summed per set, exercise and session.<br>
+      <strong style="color:var(--success)">LP</strong> — lengthened partials prescribed after the last set.<br>
+      <strong style="color:var(--text)">ADDED</strong> — exercise added beyond the day's template · <strong style="color:var(--text)">SEED</strong> — best entered by hand in the Library · <strong style="color:var(--text)">WORK / PF / HOME</strong> — location tags.<br>
+      <strong style="color:var(--text)">🏆 n</strong> — number of PRs in a session · <strong style="color:var(--text)">beat 170×7</strong> — the next target over your best.<br>
+      <strong style="color:var(--text)">e1RM</strong> — estimated 1-rep max, Epley with reps capped at 12 · <strong style="color:var(--text)">EF</strong> — efficiency factor, work ÷ heart rate · <strong style="color:var(--text)">HRR60</strong> — heart-rate drop 60 s after the last interval · <strong style="color:var(--text)">Load</strong> — session RPE × minutes.
     </div></div>
     <div class="ref-program-title" style="margin-top:18px">Training Rules</div>
     <div class="ref-day-card"><div style="font-size:12px;color:var(--text-dim);line-height:1.6">
@@ -4421,7 +4695,7 @@ function renderSettings(){
 }
 function exportData(){
   const data = {
-    version: 4,
+    version: 5,
     exportedAt: new Date().toISOString(),
     workouts: state.workouts,
     library: state.library,
@@ -4567,6 +4841,10 @@ document.addEventListener('click', function(e){
       case 'pick-rpe': pickRPE(parseInt(t.dataset.rpe)); break;
       case 'finish-commit': finishCommit(!!t.dataset.skip); break;
       case 'chart-seg': state.chartSeg = t.dataset.seg; renderChart(); window.scrollTo(0,0); break;
+      case 'muscle-win': state.settings.muscleWindow = parseInt(t.dataset.win); save(); render(); break;
+      case 'muscle-view': state.settings.muscleView = t.dataset.view; save(); render(); break;
+      case 'muscle-sel': state.muscleSel = t.dataset.muscle; renderChart(); break;
+      case 'form-sec': cycleSecondaryChip(t.dataset.muscle); break;
       case 'open-detail': openDetail(t.dataset.id); break;
       case 'delete-workout': deleteWorkout(t.dataset.id); break;
       case 'open-progression': openProgression(t.dataset.exId, t.dataset.return); break;
@@ -4654,6 +4932,48 @@ document.addEventListener('keydown', function(e){
 });
 
 render();
+
+/* ============================================
+   MUSCLE WORK — session block, legend, form chips (v5)
+============================================ */
+function sessionMuscleHTML(w){
+  const mw = workoutMuscleWork(w);
+  const rows = Object.entries(mw).map(([muscle,v]) => ({muscle, direct:v.direct, indirect:Math.round(v.indirect*100)/100, effective:Math.round((v.direct+v.indirect)*100)/100}))
+    .filter(r => !NO_DIRECT_MUSCLES.has(r.muscle) && (r.direct>0 || r.indirect>0))
+    .sort((a,b)=>b.effective-a.effective || b.direct-a.direct);
+  if(!rows.length) return '';
+  const scale = Math.max(8, ...rows.map(r=>r.effective));
+  let html = `<div class="section-header">Muscle Work · This Session <span class="meta">direct + indirect</span></div><div class="stat-card" style="padding:12px 14px 10px">`;
+  rows.forEach(r => {
+    const wD = Math.min(100, Math.round(r.direct/scale*100)), wI = Math.min(100-wD, Math.round(r.indirect/scale*100));
+    html += `<div class="muscle-row"><span class="mr-name">${esc(r.muscle)}</span><div class="mr-bar"><div class="mr-fill target" style="width:${wD}%"></div>${wI?`<div class="mr-fill ind target" style="width:${wI}%"></div>`:''}</div><span class="mr-val">${fmtSets(r.effective)}<small>${fmtSets(r.direct)}+${fmtSets(r.indirect)}</small></span></div>`;
+  });
+  html += `<div class="mr-legend">Per-muscle cap is 6–8 direct sets a session · solid = direct · faded = indirect credit</div></div>`;
+  return html;
+}
+function badgeLegendHTML(){
+  return `<div class="legend-line"><b>TOP</b> heaviest set of the exercise · <b>PR</b> beat your previous best set (weight, then reps) · <b>★ VL</b> most volume ever for that exercise in one session · <b>LP</b> lengthened partials on the last set · <b>VL</b> = weight × reps</div>`;
+}
+function secondaryChipsHTML(primary){
+  return MUSCLES.filter(m => !NO_DIRECT_MUSCLES.has(m)).map(m => {
+    const f = formCtx.sec.get(m) || 0;
+    const cls = m === primary ? 'dis' : f >= 0.5 ? 'half' : f > 0 ? 'q' : '';
+    const lab = m === primary ? ' · primary' : f>=0.5 ? ' ½' : f>0 ? ' ¼' : '';
+    return `<button type="button" class="chip ${cls}" data-action="form-sec" data-muscle="${esc(m)}">${esc(m)}${lab}</button>`;
+  }).join('');
+}
+function cycleSecondaryChip(m){
+  const f = formCtx.sec.get(m) || 0;
+  const next = f === 0 ? 0.5 : f >= 0.5 ? 0.25 : 0;
+  if(next) formCtx.sec.set(m, next); else formCtx.sec.delete(m);
+  const box = document.getElementById('f-sec');
+  const primary = (document.getElementById('f-muscle')||{}).value;
+  if(box) box.innerHTML = secondaryChipsHTML(primary);
+}
+// Changing the primary muscle re-renders the chips so the primary can't also be indirect
+document.addEventListener('change', function(e){
+  if(e.target && e.target.id === 'f-muscle'){ const box = document.getElementById('f-sec'); if(box) box.innerHTML = secondaryChipsHTML(e.target.value); }
+});
 </script>
 </body>
 </html>
